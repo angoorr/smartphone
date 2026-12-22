@@ -1,0 +1,245 @@
+name: Elusarca Smartphone Production V2 image validation
+on:
+  workflow_dispatch:
+    inputs:
+      publish_candidate:
+        type: boolean
+        default: false
+        description: Publish to a private GHCR package after all checks pass
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: elusarca-smartphone-v2-runtime-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  linux-amd64:
+    runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate source and transfers
+        run: |
+          python -m pip install aiohttp numpy safetensors
+          python scripts/validate_project.py
+          python -m unittest discover -s ci
+          python scripts/test_queue.py
+          python scripts/test_transfer.py
+      - uses: docker/setup-buildx-action@v3
+        id: buildx
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve reusable runtime image
+        id: runtime
+        shell: bash
+        env:
+          PUBLISH_CANDIDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_candidate }}
+        run: |
+          source ci/registry.sh
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/elusarca-smartphone-production-v2"
+          key=$(python ci/runtime_layers.py key)
+          tag="$image:runtime-zstd10-$key"
+          runtime_repository="$image"
+          seed=
+          if result=$(manifest_digest "$tag" 2>&1); then
+            digest="$result"
+          elif grep -Eiq 'not found|manifest unknown|MANIFEST_UNKNOWN|denied|unauthorized|insufficient_scope|403' <<< "$result"; then
+            if [[ "$PUBLISH_CANDIDATE" != true ]]; then
+              echo 'base=runtime-base' >> "$GITHUB_OUTPUT"
+              echo "Validation will build the runtime locally. Publishing will seed the reusable runtime."
+              exit 0
+            else
+              seed="$image:runtime-seed-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+              docker buildx build --platform linux/amd64 --target runtime-base --provenance=false \
+              --label "io.beyondreality.runtime-inputs=$key" \
+              --output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=10,force-compression=true \
+              --metadata-file "$RUNNER_TEMP/beyondreality-runtime.json" -t "$seed" .
+              digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/beyondreality-runtime.json")
+              [[ "$(manifest_digest "$seed")" == "$digest" ]]
+            fi
+          else
+            printf 'Unable to resolve the registry runtime tag. %s\n' "$result" >&2
+            exit 1
+          fi
+          base="$runtime_repository@$digest"
+          docker buildx imagetools inspect --format '{{json .Image}}' "$base" > "$RUNNER_TEMP/beyondreality-runtime-config.json"
+          jq -e --arg key "$key" '
+            .os == "linux" and .architecture == "amd64" and .config.Labels["io.beyondreality.runtime-inputs"] == $key
+          ' "$RUNNER_TEMP/beyondreality-runtime-config.json" >/dev/null
+          cuda=$(amd64_ref "$(python ci/runtime_layers.py cuda-ref)")
+          docker buildx imagetools inspect --format '{{json .Image}}' "$cuda" > "$RUNNER_TEMP/beyondreality-cuda-config.json"
+          amd64_manifest "$base" "$RUNNER_TEMP/beyondreality-base.json"
+          python ci/runtime_layers.py verify-cuda "$RUNNER_TEMP/beyondreality-cuda-config.json" \
+            "$RUNNER_TEMP/beyondreality-runtime-config.json" "$RUNNER_TEMP/beyondreality-base.json"
+          if [[ -n "$seed" ]]; then
+            docker buildx imagetools create --prefer-index=false --tag "$tag" "$base"
+            [[ "$(manifest_digest "$tag")" == "$digest" ]]
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "Pinned runtime base: $base" >> "$GITHUB_STEP_SUMMARY"
+      - name: Export fresh browser evidence
+        shell: bash
+        env:
+          RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
+        run: |
+          set -o pipefail
+          mkdir -p outputs/build-logs
+          run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          docker buildx build --platform linux/amd64 --target evidence --progress plain \
+            --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" \
+            --output type=local,dest=outputs/evidence . \
+            2>&1 | tee outputs/build-logs/browser-evidence-build.log
+          cat outputs/evidence/result.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('outputs/build-logs/browser-evidence-build.log') != ''
+        with:
+          name: elusarca-smartphone-preflight-${{ github.run_attempt }}
+          path: |
+            outputs/build-logs/browser-evidence-build.log
+            outputs/evidence/status
+            outputs/evidence/result.json
+            outputs/evidence/api-smoke.json
+            outputs/evidence/*-diff.json
+            outputs/evidence/*-browser.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Check fresh browser evidence
+        run: |
+          run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          python scripts/check_ci_result.py outputs/evidence "$run"
+      - name: Smoke-test the final Linux image
+        if: github.event_name != 'workflow_dispatch' || !inputs.publish_candidate
+        env:
+          RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
+        run: |
+          run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          docker buildx build --platform linux/amd64 --target smoke-evidence \
+            --output type=local,dest=outputs/smoke \
+            --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" .
+          [[ "$(cat outputs/smoke/status)" == PASS ]]
+      - name: Publish private candidate if selected
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_candidate
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
+          CI_BUILDER: ${{ steps.buildx.outputs.name }}
+          RUNNER_KIND: ${{ runner.environment }}
+          BASELINE_IMAGE: ${{ vars.ELUSARCA_BASELINE_IMAGE }}
+          DOCKERHUB_IMAGE: ${{ vars.ELUSARCA_DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          source ci/registry.sh
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/elusarca-smartphone-production-v2"
+          run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          [[ "$RUNTIME_BASE" == "$image"@sha256:* ]]
+          candidate="$image:candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker buildx build --platform linux/amd64 \
+            --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" \
+            --output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=10,force-compression=false \
+            --metadata-file "$RUNNER_TEMP/beyondreality-metadata.json" -t "$candidate" .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/beyondreality-metadata.json")
+          [[ "$(manifest_digest "$candidate")" == "$digest" ]]
+          amd64_manifest "$image@$digest" "$RUNNER_TEMP/beyondreality-candidate.json"
+          python ci/runtime_layers.py verify "$RUNNER_TEMP/beyondreality-base.json" "$RUNNER_TEMP/beyondreality-candidate.json" \
+            > "$RUNNER_TEMP/beyondreality-layer-reuse.json"
+          mkdir -p outputs/image-manifest
+          python ci/check_registry_blobs.py "${image#ghcr.io/}" "$RUNNER_TEMP/beyondreality-candidate.json" \
+            > "$RUNNER_TEMP/beyondreality-registry-probes.json"
+          platform_ref=$(amd64_ref "$image@$digest")
+          # The hosted builder is private to this job. Its cache is no longer
+          # needed after the candidate is pushed and the registry probes pass.
+          if [[ "$RUNNER_KIND" == github-hosted && -n "$CI_BUILDER" ]]; then
+            docker buildx prune --builder "$CI_BUILDER" --all --force
+          fi
+          pull_start=$SECONDS
+          docker pull --platform linux/amd64 "$platform_ref" 2>&1 | tee outputs/image-manifest/runner-pull.log
+          pull_seconds=$((SECONDS - pull_start))
+          cached_count=$(grep -c 'Already exists' outputs/image-manifest/runner-pull.log || true)
+          jq -n --arg image "$platform_ref" --argjson seconds "$pull_seconds" --argjson cached "$cached_count" \
+            '{image: $image, runner_pull_seconds: $seconds, already_exists_lines: $cached}' \
+            > outputs/image-manifest/runner-pull.json
+          printf 'Linux CI runner image pull: %s seconds, %s Already exists lines.\n' "$pull_seconds" "$cached_count" >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm --entrypoint /opt/venv/bin/python "$platform_ref" /usr/local/lib/elusarca-smartphone-v2/require_runtime.py "$run"
+          release="$image:sha-$GITHUB_SHA"
+          docker buildx imagetools create --prefer-index=false --tag "$release" "$image@$digest"
+          [[ "$(manifest_digest "$release")" == "$digest" ]]
+          mkdir -p outputs/image-manifest
+          printf '%s\n' "$image@$digest" > outputs/image-manifest/image-reference.txt
+          printf '%s\n' "$platform_ref" > outputs/image-manifest/image-reference-amd64.txt
+          cp "$RUNNER_TEMP/beyondreality-registry-probes.json" outputs/image-manifest/registry-blob-probes.json
+          printf '%s\n' "$RUNTIME_BASE" > outputs/image-manifest/runtime-reference.txt
+          cp "$RUNNER_TEMP/beyondreality-candidate.json" outputs/image-manifest/linux-amd64.json
+          cp "$RUNNER_TEMP/beyondreality-base.json" outputs/image-manifest/runtime-linux-amd64.json
+          cp "$RUNNER_TEMP/beyondreality-layer-reuse.json" outputs/image-manifest/runtime-layer-reuse.json
+          # Record the exact platform image to deploy, with a verified mirror preferred below when configured.
+          printf '%s\n' "$platform_ref" > outputs/image-manifest/runpod-image-reference.txt
+          jq -r '"Four runtime payloads: \([.payload_layers[].compressed_bytes] | join(", ")) bytes. Largest: \(.largest_payload_compressed_bytes) bytes."' \
+            outputs/image-manifest/runtime-layer-reuse.json >> "$GITHUB_STEP_SUMMARY"
+          if ! jq -e .payload_target_met outputs/image-manifest/runtime-layer-reuse.json >/dev/null; then
+            echo "::warning::The largest runtime payload exceeds the 1.30 GB compressed target. See runtime-layer-reuse.json."
+          fi
+          echo "$image@$digest" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"Reused runtime: \(.runtime_layers) layers, \(.runtime_compressed_bytes) compressed bytes. Release overlay: \(.release_overlay_compressed_bytes) compressed bytes."' \
+            outputs/image-manifest/runtime-layer-reuse.json >> "$GITHUB_STEP_SUMMARY"
+          jq -er '.layers | "AMD64 layers: \(length), compressed bytes: \(map(.size)|add), largest: \(map(.size)|max)"' outputs/image-manifest/linux-amd64.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.layers | to_entries | sort_by(.value.size) | reverse | .[:10][] |
+            "Layer \(.key + 1) \(.value.digest): \(.value.size) compressed bytes"' \
+            outputs/image-manifest/linux-amd64.json >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$BASELINE_IMAGE" ]]; then
+            if [[ "$BASELINE_IMAGE" != "$image"@sha256:* ]]; then
+              echo "Baseline must be a GHCR digest from this image repository." >&2
+              exit 1
+            fi
+            amd64_manifest "$BASELINE_IMAGE" /tmp/beyondreality-baseline.json
+            jq -nr --slurpfile current outputs/image-manifest/linux-amd64.json --slurpfile previous /tmp/beyondreality-baseline.json '
+              $previous[0].layers as $before |
+              $current[0].layers as $after |
+              [$after[] | . as $layer | select(any($before[]; .digest == $layer.digest))] as $shared |
+              ($before | map(.size) | add) as $old_bytes |
+              ($after | map(.size) | add) as $new_bytes |
+              "Baseline compressed bytes: \($old_bytes); new compressed bytes: \($new_bytes); bytes saved: \($old_bytes - $new_bytes); shared layers: \($shared|length); shared compressed bytes: \($shared | map(.size) | add // 0)"
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -n "$DOCKERHUB_IMAGE" ]]; then
+            [[ "$DOCKERHUB_IMAGE" =~ ^[a-z0-9][a-z0-9_-]*/[a-z0-9][a-z0-9._-]*$ && -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]
+            if ! command -v skopeo >/dev/null; then
+              sudo apt-get update
+              sudo apt-get install -y skopeo
+            fi
+            auth_dir=$(mktemp -d)
+            trap 'rm -f "$auth_dir/auth.json"; rmdir "$auth_dir"' EXIT
+            auth_file="$auth_dir/auth.json"
+            printf '%s' "$REGISTRY_TOKEN" | skopeo login --authfile "$auth_file" -u "$GITHUB_ACTOR" --password-stdin ghcr.io
+            printf '%s' "$DOCKERHUB_TOKEN" | skopeo login --authfile "$auth_file" -u "$DOCKERHUB_USERNAME" --password-stdin docker.io
+            mirror="docker.io/$DOCKERHUB_IMAGE"
+            skopeo copy --all --preserve-digests --retry-times 2 --authfile "$auth_file" "docker://$image@$digest" "docker://$mirror:sha-$GITHUB_SHA"
+            observed=$(skopeo inspect --raw --authfile "$auth_file" "docker://$mirror:sha-$GITHUB_SHA" | sha256sum)
+            [[ "sha256:${observed%% *}" == "$digest" ]]
+            mirror_ref="$mirror@${platform_ref##*@}"
+            skopeo inspect --raw --authfile "$auth_file" "docker://$mirror_ref" > "$RUNNER_TEMP/beyondreality-mirror.json"
+            mirror_hash=$(sha256sum "$RUNNER_TEMP/beyondreality-mirror.json")
+            [[ "sha256:${mirror_hash%% *}" == "${platform_ref##*@}" ]]
+            printf '%s\n' "$mirror_ref" > outputs/image-manifest/mirror-reference-amd64.txt
+            printf '%s\n' "$mirror_ref" > outputs/image-manifest/runpod-image-reference.txt
+            printf 'Verified mirror: %s\n' "$mirror_ref" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf 'RunPod image: %s\n' "$(cat outputs/image-manifest/runpod-image-reference.txt)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload published image manifest
+        if: always() && hashFiles('outputs/image-manifest/linux-amd64.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: elusarca-smartphone-published-image-${{ github.sha }}
+          path: outputs/image-manifest
+          if-no-files-found: error
