@@ -1,0 +1,11 @@
+.git
+.github
+outputs
+.env*
+**/__pycache__
+**/*.pyc
+**/*.safetensors
+**/*.pth
+**/*.pt
+**/*.gguf
+**/.model-staging
