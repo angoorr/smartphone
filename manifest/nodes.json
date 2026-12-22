@@ -1,0 +1,118 @@
+[
+  {
+    "type": "1d2d9562-9773-5d2e-ac7a-6f3177cc38f1",
+    "kind": "editor"
+  },
+  {
+    "type": "1f6925d0-239a-5865-b22d-0b0f6a8bcfb0",
+    "kind": "editor"
+  },
+  {
+    "type": "3bcd6232-82d6-557f-afbd-959752dd83ae",
+    "kind": "editor"
+  },
+  {
+    "type": "CLIPLoader",
+    "kind": "backend"
+  },
+  {
+    "type": "CLIPTextEncode",
+    "kind": "backend"
+  },
+  {
+    "type": "ClownsharKSampler_Beta",
+    "kind": "backend"
+  },
+  {
+    "type": "ColorCorrect",
+    "kind": "backend"
+  },
+  {
+    "type": "ComfySwitchNode",
+    "kind": "backend"
+  },
+  {
+    "type": "EmptyLatentImage",
+    "kind": "backend"
+  },
+  {
+    "type": "LoadImage",
+    "kind": "backend"
+  },
+  {
+    "type": "MarkdownNote",
+    "kind": "editor"
+  },
+  {
+    "type": "Power Lora Loader (rgthree)",
+    "kind": "backend"
+  },
+  {
+    "type": "PreviewAny",
+    "kind": "backend"
+  },
+  {
+    "type": "PreviewImage",
+    "kind": "backend"
+  },
+  {
+    "type": "PrimitiveBoolean",
+    "kind": "backend"
+  },
+  {
+    "type": "PrimitiveInt",
+    "kind": "backend"
+  },
+  {
+    "type": "PrimitiveStringMultiline",
+    "kind": "backend"
+  },
+  {
+    "type": "PromptGenOptions",
+    "kind": "backend"
+  },
+  {
+    "type": "PromptGenerator",
+    "kind": "backend"
+  },
+  {
+    "type": "QuickRatio",
+    "kind": "backend"
+  },
+  {
+    "type": "SaveImage",
+    "kind": "backend"
+  },
+  {
+    "type": "SeedGenerator",
+    "kind": "backend"
+  },
+  {
+    "type": "SesquiLatentUpscale",
+    "kind": "backend"
+  },
+  {
+    "type": "StringConcatenate",
+    "kind": "backend"
+  },
+  {
+    "type": "StringTrim",
+    "kind": "backend"
+  },
+  {
+    "type": "UNETLoader",
+    "kind": "backend"
+  },
+  {
+    "type": "VAEDecode",
+    "kind": "backend"
+  },
+  {
+    "type": "VAELoader",
+    "kind": "backend"
+  },
+  {
+    "type": "dde7d9c1-08a1-5dd7-b1d6-524d83369ca0",
+    "kind": "editor"
+  }
+]

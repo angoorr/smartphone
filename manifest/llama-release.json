@@ -1,0 +1,19 @@
+{
+  "commit": "a1798caa4710c4e0a59bdad63f2e8aae69e1b65f",
+  "tag": "b13598",
+  "cuda": "12.8",
+  "assets": [
+    {
+      "name": "cudart-llama-b13598-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13598/cudart-llama-b13598-bin-ubuntu-cuda-12.8-x64.tar.gz?download=1",
+      "bytes": 594379620,
+      "sha256": "1de8c24ddab9463ae06d1f977cc597ed63a5fb213806159f9b084cab9ac5f611"
+    },
+    {
+      "name": "llama-b13598-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13598/llama-b13598-bin-ubuntu-cuda-12.8-x64.tar.gz?download=1",
+      "bytes": 253986168,
+      "sha256": "1643b8cb04da986b94add5a47ca8b39dc7f05ebb7e4ccfeb818d2c4478f2ebbd"
+    }
+  ]
+}

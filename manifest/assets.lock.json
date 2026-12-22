@@ -1,0 +1,184 @@
+[
+  {
+    "id": "diffusion",
+    "destination": "diffusion_models/krea2_turbo_nvfp4.safetensors",
+    "urls": [
+      "https://huggingface.co/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71/diffusion_models/krea2_turbo_nvfp4.safetensors"
+    ],
+    "sha256": "61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394",
+    "bytes": 7673668448,
+    "parallel_ranges": 8,
+    "repo": "Comfy-Org/Krea-2",
+    "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+    "source_file": "diffusion_models/krea2_turbo_nvfp4.safetensors"
+  },
+  {
+    "id": "encoder",
+    "destination": "text_encoders/qwen3vl_4b_bf16.safetensors",
+    "urls": [
+      "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/6676014092425d9eb192d4f2974b5f04d5d6ca02/text_encoders/qwen3vl_4b_bf16.safetensors"
+    ],
+    "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34",
+    "bytes": 8875719384,
+    "parallel_ranges": 10,
+    "repo": "Comfy-Org/Qwen3-VL",
+    "revision": "6676014092425d9eb192d4f2974b5f04d5d6ca02",
+    "source_file": "text_encoders/qwen3vl_4b_bf16.safetensors"
+  },
+  {
+    "id": "vae",
+    "destination": "vae/wan_2.1_vae.safetensors",
+    "urls": [
+      "https://huggingface.co/Comfy-Org/Wan-2.1/resolve/d6258323e18f14c60d37899da97ca555f3118259/split_files/vae/wan_2.1_vae.safetensors"
+    ],
+    "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+    "bytes": 253815318,
+    "parallel_ranges": 3,
+    "repo": "Comfy-Org/Wan-2.1",
+    "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+    "source_file": "split_files/vae/wan_2.1_vae.safetensors"
+  },
+  {
+    "id": "phone",
+    "destination": "loras/krea-smartphone-photo-slider.safetensors",
+    "urls": [
+      "https://huggingface.co/reverentelusarca/elusarcas-krea2-smartphone-photography-lora/resolve/de7c66a2f0078d2c17bcc02b1802f3e84104f285/krea-smartphone-photo-slider.safetensors"
+    ],
+    "sha256": "6468a57747ee8953036aedc28eba2034ad6355789151f4f85ef63260ed3fa2ce",
+    "bytes": 28627768,
+    "parallel_ranges": 1,
+    "repo": "reverentelusarca/elusarcas-krea2-smartphone-photography-lora",
+    "revision": "de7c66a2f0078d2c17bcc02b1802f3e84104f285",
+    "source_file": "krea-smartphone-photo-slider.safetensors"
+  },
+  {
+    "id": "gguf",
+    "destination": "gguf/Elusarca_Qwen/Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q5_K_M.gguf",
+    "urls": [
+      "https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF/resolve/656cb7ad4d195117c79944ff077a534cd4714819/Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q5_K_M.gguf"
+    ],
+    "sha256": "7408f59414a436b1ac5dcf33cdc663596fc66a84786f59f835641374b658b87d",
+    "bytes": 21182273056,
+    "parallel_ranges": 12,
+    "repo": "DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF",
+    "revision": "656cb7ad4d195117c79944ff077a534cd4714819",
+    "source_file": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q5_K_M.gguf"
+  },
+  {
+    "id": "projector",
+    "destination": "gguf/Elusarca_Qwen/mmproj-BF16.gguf",
+    "urls": [
+      "https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF/resolve/656cb7ad4d195117c79944ff077a534cd4714819/mmproj-BF16.gguf"
+    ],
+    "sha256": "b0d8d89e9c9c90e0fb8ca74742d9d9bd7cc0f966a29b6f8c14227000ea6bd89e",
+    "bytes": 931145920,
+    "parallel_ranges": 3,
+    "repo": "DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF",
+    "revision": "656cb7ad4d195117c79944ff077a534cd4714819",
+    "source_file": "mmproj-BF16.gguf"
+  },
+  {
+    "id": "textfusion",
+    "destination": "loras/Krea2_TextFusion_Refusal_Reduction.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/Capitan01R_Krea2_TextFusion_Refusal_Reduction_v2_FullRank.safetensors"
+    ],
+    "sha256": "999c6bc160d6c323309395a6abea416883074b0cf429511ee33cba28ce9a8d89",
+    "bytes": 2603651944,
+    "parallel_ranges": 4,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "Capitan01R_Krea2_TextFusion_Refusal_Reduction_v2_FullRank.safetensors"
+  },
+  {
+    "id": "detailer",
+    "destination": "loras/Detailer-KREA2.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/Detailer-KREA2%20%281%29.safetensors"
+    ],
+    "sha256": "5ec8728156b6c2c21d8d3bcfb6c09e010b9552c68d7b95c47589aa61cc727433",
+    "bytes": 11524152,
+    "parallel_ranges": 1,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "Detailer-KREA2 (1).safetensors"
+  },
+  {
+    "id": "candid-snap",
+    "destination": "loras/candid_snap_krea2_v2.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/candid_snap_krea2_v2.safetensors"
+    ],
+    "sha256": "cca51103c5183ecf229df990aad7f4031c63990d1a271e5f774bee53c56f172e",
+    "bytes": 234702976,
+    "parallel_ranges": 1,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "candid_snap_krea2_v2.safetensors"
+  },
+  {
+    "id": "instagram",
+    "destination": "loras/instagram_aesthetic_krea2.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/instagram_aesthetic_krea2.safetensors"
+    ],
+    "sha256": "9493c680a785a540d809bffffefbfd5375090e0e79f5e4c0ff25e1a81c0bce89",
+    "bytes": 228588904,
+    "parallel_ranges": 1,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "instagram_aesthetic_krea2.safetensors"
+  },
+  {
+    "id": "skindetails",
+    "destination": "loras/skindetails_krea2_loraholic.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/skindetails_krea2_loraholic.safetensors"
+    ],
+    "sha256": "9c8537c435fade7e2251c817d5d66512af0203a1496161a4d9e65af05874148b",
+    "bytes": 7203000,
+    "parallel_ranges": 1,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "skindetails_krea2_loraholic.safetensors"
+  },
+  {
+    "id": "snofs-krea",
+    "destination": "loras/snofs_krea_v1_6.safetensors",
+    "urls": [
+      "https://huggingface.co/Ashen3/SNOFS/resolve/679f59135c7a0b2496730e9725203fc98782ce27/Krea2/snofs_krea_v1_6.safetensors"
+    ],
+    "sha256": "fb6448cadf5293b33b02d650974f6d94280f48315b237198876f0b6a75674f08",
+    "bytes": 1562410216,
+    "parallel_ranges": 3,
+    "repo": "Ashen3/SNOFS",
+    "revision": "679f59135c7a0b2496730e9725203fc98782ce27",
+    "source_file": "Krea2/snofs_krea_v1_6.safetensors"
+  },
+  {
+    "id": "snofs-photo",
+    "destination": "loras/snofs_photoSlider14B.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/snofs_photoSlider14B.safetensors"
+    ],
+    "sha256": "d83837aaabd1edc6400c25683c9dbbdc69e2f1a1b16a22e00b5efea96397b96c",
+    "bytes": 28627760,
+    "parallel_ranges": 1,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "snofs_photoSlider14B.safetensors"
+  },
+  {
+    "id": "realistic-snapshot",
+    "destination": "loras/RealisticSnapshotKrea2V2.safetensors",
+    "urls": [
+      "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/a4d2514bf331f0c73d17ee2459095060ea415a25/RealisticSnapshotKrea2V2.safetensors"
+    ],
+    "sha256": "bc064297da569e9f25fe362d8210b291093fad5fa4f59ea982fa4f7c4151e2bc",
+    "bytes": 1562410304,
+    "parallel_ranges": 3,
+    "repo": "angoorr/LoRA-Stack-Krea2",
+    "revision": "a4d2514bf331f0c73d17ee2459095060ea415a25",
+    "source_file": "RealisticSnapshotKrea2V2.safetensors"
+  }
+]

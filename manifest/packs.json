@@ -1,0 +1,59 @@
+{
+  "packs": [
+    {
+      "name": "RES4LYF",
+      "repository": "ClownsharkBatwing/RES4LYF",
+      "commit": "419de2d7c78f415dde9aa352a7231820ebfc17a4",
+      "strip_root": true,
+      "url": "https://codeload.github.com/ClownsharkBatwing/RES4LYF/zip/419de2d7c78f415dde9aa352a7231820ebfc17a4",
+      "sha256": "5930aa393dedc4c1139fbcfeb49428e1dce218e7d007d6e9588b516732b848a2"
+    },
+    {
+      "name": "rgthree-comfy",
+      "repository": "rgthree/rgthree-comfy",
+      "commit": "274be266c91a00b99123230ba6b7cba210e48fd5",
+      "strip_root": true,
+      "url": "https://codeload.github.com/rgthree/rgthree-comfy/zip/274be266c91a00b99123230ba6b7cba210e48fd5",
+      "sha256": "918028cc28d4a73ca69e2b98e6f05ee8eeb9add0205981e657ccb832f19fdf80"
+    },
+    {
+      "name": "ComfyUI-post-processing-nodes",
+      "repository": "EllangoK/ComfyUI-post-processing-nodes",
+      "commit": "c49a05254795403648f2c1774b6f5ea39f96e7d5",
+      "strip_root": true,
+      "url": "https://codeload.github.com/EllangoK/ComfyUI-post-processing-nodes/zip/c49a05254795403648f2c1774b6f5ea39f96e7d5",
+      "sha256": "0b375c1d5b059b461e2c6f65cbd59fc8154c8689d94ddb4096880433d85c0535"
+    },
+    {
+      "name": "SesquiLSR",
+      "repository": "LoganBooker/SesquiLSR",
+      "commit": "ea7626acf1aa6f849fbd8d8621493d02c00c49a3",
+      "strip_root": true,
+      "url": "https://codeload.github.com/LoganBooker/SesquiLSR/zip/ea7626acf1aa6f849fbd8d8621493d02c00c49a3",
+      "sha256": "27e94016ac6ee4a680b2cc33a33138c6fd8997e60453d77d8113e27b917e5bdb"
+    },
+    {
+      "name": "ComfyUI-Prompt-Manager",
+      "repository": "FranckyB/ComfyUI-Prompt-Manager",
+      "commit": "68ab6683730faec2b1a8c66819e7a9fdb64baed1",
+      "strip_root": true,
+      "url": "https://codeload.github.com/FranckyB/ComfyUI-Prompt-Manager/zip/68ab6683730faec2b1a8c66819e7a9fdb64baed1",
+      "sha256": "4dc023a462b5506c1068278889f2d92b2a542f6df9266b1627c3af658e855a15"
+    },
+    {
+      "name": "ComfyUI-QuickRatio",
+      "repository": "Dragon7108/ComfyUI-QuickRatio",
+      "commit": "18f22591a823be579045352dd01d6acbb503568b",
+      "strip_root": true,
+      "url": "https://codeload.github.com/Dragon7108/ComfyUI-QuickRatio/zip/18f22591a823be579045352dd01d6acbb503568b",
+      "sha256": "98ea11607caaeeda762c5feeb8c7822b0bbe2e0c0c01b6a1a3846a3a0b3406fd"
+    }
+  ],
+  "bundled_weights": [
+    {
+      "destination": "custom_nodes/SesquiLSR/models/upscaler_Wan21.safetensors",
+      "bytes": 12264656,
+      "sha256": "0040f8c8b2c034d0c9f4a6545735649bf8d0afb6dfbe4bac7f655291a2de6a4d"
+    }
+  ]
+}

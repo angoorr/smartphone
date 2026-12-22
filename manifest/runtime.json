@@ -1,0 +1,11 @@
+{
+  "comfyui": {
+    "repo": "https://github.com/Comfy-Org/ComfyUI",
+    "reference_commit": "b1ad8eef27e0f997dafdf89c967608c42bb826ab"
+  },
+  "frontend": "1.62.3",
+  "llama": {
+    "repo": "https://github.com/ggml-org/llama.cpp.git",
+    "commit": "a1798caa4710c4e0a59bdad63f2e8aae69e1b65f"
+  }
+}
