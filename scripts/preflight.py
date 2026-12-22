@@ -49,8 +49,9 @@ CI_STARTER_MODEL_FIXTURES = (
 
 
 def prepare_model_fixtures(models, assets):
-    for asset in assets:
-        path = models / asset["destination"]
+    graph_fixtures = tuple(asset["destination"] for asset in assets)
+    for destination in (*graph_fixtures, *CI_STARTER_MODEL_FIXTURES):
+        path = models / destination
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
 
@@ -260,6 +261,10 @@ def inspect(browser, doc, label, evidence_suffix=""):
                 else "external" if urlsplit(request.url).scheme in ("http", "https") else "inline"
             )
             errors[-1]["stage"] = stage
+            if errors[-1]["origin"] == "external":
+                host = urlsplit(request.url).hostname
+                if host and re.fullmatch(r"[a-z0-9.-]{1,253}", host):
+                    errors[-1]["external_host"] = host
             if (editor_telemetry(request.url) and request.method == "POST"
                 and not request.is_navigation_request() and reason=="net::ERR_ABORTED"):
                 errors[-1]["reconciled"]="isolated editor telemetry request canceled"
@@ -480,6 +485,8 @@ def run():
         assert discovered(data, assets), "Fixed model dropdowns did not contain the locked filenames"
         from graph_contract import check_schema
         check_schema(data, assets)
+        starter_assets = [{"destination": destination} for destination in CI_STARTER_MODEL_FIXTURES]
+        assert discovered(data, starter_assets), "Starter workflow model fixtures were not discovered"
         stage="disposable editor profile"
         verify_editor_profile(json.loads(read(URL+"/api/settings", auth)))
         stage="editor import, export and reopen"
@@ -529,7 +536,7 @@ def main():
         import traceback
         error=type(exc).__name__
         if isinstance(exc, BrowserDiagnosticsError):
-            fields = ("kind", "path", "status", "network_error", "method", "stage")
+            fields = ("kind", "path", "status", "network_error", "method", "stage", "origin", "external_host")
             evidence["unresolved_browser_events"] = [
                 {key: event[key] for key in fields if key in event}
                 for event in exc.events if "reconciled" not in event

@@ -1,5 +1,13 @@
 # RunPod package audit
 
+## Linux startup fixture regression
+
+[Run 51068472722 preflight](https://github.com/angoorr/smartphone/actions/runs/51068472722/artifacts/17551139155) recorded three canceled external HEAD fetches during initial import and WebSocket HTTP 101. The artifact redacted their URLs. The exact frontend build matched locally by SHA-256. Its starter graph supplies Hugging Face URLs for Z-Image Turbo, its Qwen encoder and the AE VAE. Its missing-model downloader makes HEAD requests to look up file metadata.
+
+The previous preflight declared the starter-model fixtures but only created the Elusarca model fixtures. The earlier local harness populated the starter files separately, masking the Docker preflight discrepancy. The browser-stage fixture function now creates both sets and checks the starter names through the authenticated ComfyUI node registry before opening Chromium. Unexpected browser failures remain fatal. External request diagnostics now preserve a sanitized hostname without a full URL or query parameters.
+
+Local A/B with the identical frontend bundle observed three external Hugging Face HEAD requests when the starter files were removed. With the corrected fixture function, neither initial import nor reopen sent those requests, the workflow round-trip passed, and ComfyUI validated the default queue output. The earlier Linux trace did not identify the exact moment the requests were canceled. The next validation-only Actions run is needed to verify the complete Linux build.
+
 ## Browser reopen fix after the Linux validation run
 
 [GitHub Actions preflight evidence](https://github.com/angoorr/smartphone/actions/runs/51064156922/artifacts/17547844910) recorded one unresolved browser event. Chromium canceled a same-origin non-navigation GET XHR to `/internal/folder_paths` while activating the reopened workflow tab. The websocket was HTTP 101. Five RES4LYF settings events in the same diagnostic list had already been reconciled. The old test counted all six entries before considering the narrowly scoped folder lookup recheck. V07 and V08 were skipped when preflight stopped.
