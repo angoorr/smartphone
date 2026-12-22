@@ -1,5 +1,11 @@
 # RunPod package audit
 
+## Publish-only extra filesystem layer
+
+[GitHub run 51074021409](https://github.com/angoorr/smartphone/actions/runs/51074021409) passed V01–V08 and pushed the candidate. The runtime and candidate Linux AMD64 manifests retrieved directly from GHCR contain 12 and 14 filesystem layers. All 12 inherited descriptors match in order. Candidate image history identifies the additions as `WORKDIR /opt/ComfyUI` (16 compressed bytes) and the combined `COPY` (67,781 compressed bytes). The provenance attestation belongs to the image index and is outside the platform layer count.
+
+Moved WORKDIR into the browser-only stage. The supervisor already sets the ComfyUI working directory for its child processes. The final image recipe adds only the combined project and evidence copy. The runtime key is identical to the previous package, keeping the same runtime eligible for reuse. A recipe regression check stops additional filesystem instructions in the release path. The original GHCR descriptors reproduce the gate failure, and a projection removing only the WORKDIR descriptor passes it at 13 layers. This projection tests the rule against the actual inputs. A new candidate still needs to be built, promoted and verified by GitHub Actions. [Dockerfile frontend 1.7 implementation](https://github.com/moby/buildkit/blob/dockerfile/1.7.0/frontend/dockerfile/dockerfile2llb/convert.go)
+
 ## Linux startup fixture regression
 
 [Run 51068472722 preflight](https://github.com/angoorr/smartphone/actions/runs/51068472722/artifacts/17551139155) recorded three canceled external HEAD fetches during initial import and WebSocket HTTP 101. The artifact redacted their URLs. The exact frontend build matched locally by SHA-256. Its starter graph supplies Hugging Face URLs for Z-Image Turbo, its Qwen encoder and the AE VAE. Its missing-model downloader makes HEAD requests to look up file metadata.

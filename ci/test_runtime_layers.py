@@ -8,6 +8,22 @@ from runtime_layers import PAYLOAD_TARGET_BYTES, ZSTD, runtime_key, verify_cuda,
 
 
 class RuntimeInputs(unittest.TestCase):
+    def test_release_recipe_adds_only_combined_project_overlay(self):
+        dockerfile = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text()
+        def instructions(stage):
+            body = dockerfile.split(stage + "\n", 1)[1].split("\nFROM ", 1)[0]
+            return [line for line in body.splitlines() if line and not line.startswith("#")]
+
+        self.assertEqual(
+            [line.split(maxsplit=1)[0] for line in instructions("FROM ${RUNTIME_BASE} AS app-base")],
+            ["ENV", "EXPOSE", "ENTRYPOINT"],
+        )
+        self.assertEqual(
+            instructions("FROM app-base AS production"),
+            ["COPY --from=release-files / /"],
+        )
+        self.assertEqual(instructions("FROM production AS final"), [])
+
     def test_companion_files_bias_the_fourth_payload(self):
         split = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/split_runtime.py"))
         split["partition"].__globals__["estimated_bytes"] = lambda file, size: size

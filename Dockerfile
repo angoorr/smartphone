@@ -66,13 +66,13 @@ COPY scripts/jupyter_entry.py /opt/jupyter/lib/python3.12/site-packages/jupyter_
 
 FROM ${RUNTIME_BASE} AS app-base
 ENV PATH=/opt/llama/bin:$PATH
-WORKDIR /opt/ComfyUI
 EXPOSE 8188 8888
 ENTRYPOINT ["/opt/venv/bin/python","/usr/local/lib/elusarca-smartphone-v2/start_services.py"]
 FROM app-base AS runtime
 COPY --from=project-files / /
 
 FROM runtime AS browser
+WORKDIR /opt/ComfyUI
 COPY scripts/fixture_validate.py /opt/ComfyUI/custom_nodes/ElusarcaCI/__init__.py
 RUN pip install playwright==1.56.0 && playwright install --with-deps chromium
 ARG PREFLIGHT_RUN=local
