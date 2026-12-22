@@ -141,6 +141,7 @@ def single_canceled_get(events):
 def superseded_folder_scan(events):
     return (
         single_canceled_get(events)
+        and events[0]["origin"] == "local"
         and events[0]["path"] == FOLDER_PATHS
         and events[0]["resource_type"] == "xhr"
         and events[0]["stage"].endswith(("workflow import", "active workflow tab"))
@@ -270,6 +271,7 @@ def inspect(browser, doc, label, evidence_suffix=""):
                     value = request.post_data_json
                     if isinstance(value,dict) and set(value) == {"setting","value"} and value["setting"] in sampler_settings and type(value["value"]) is bool:
                         canceled_settings[len(errors)-1] = value
+                        errors[-1]["reviewed_sampler_setting"] = value["setting"]
                 except (ValueError, TypeError):
                     pass
         def track_folder_paths(request):
@@ -323,20 +325,6 @@ def inspect(browser, doc, label, evidence_suffix=""):
             stage=f"{label}: browser diagnostics"
             for _ in page.evaluate("window.rejections || []"):
                 record("unhandled promise rejection")
-            if superseded_folder_scan(errors):
-                stage=f"{label}: folder-path lookup recheck"
-                # A replaced missing-model scan aborts its XHR. Prove this API still works
-                # in the actual browser context before treating the cancellation as benign.
-                folder_paths_rechecked = page.evaluate("""async path => {
-                    const response = await fetch(path, {cache:'no-store', signal:AbortSignal.timeout(5000)});
-                    if (!response.ok) return false;
-                    const folders = await response.json();
-                    return ['diffusion_models','text_encoders','vae','loras']
-                        .every(key => Array.isArray(folders[key]) && folders[key].length > 0);
-                }""", FOLDER_PATHS)
-                assert folder_paths_rechecked, "Recheck did not return the expected model folders"
-                for _ in page.evaluate("window.rejections || []"):
-                    record("unhandled promise rejection")
             verified_sampler_settings = set()
             verified_empty_preview = False
             for index,event in enumerate(errors.copy()):
@@ -347,9 +335,7 @@ def inspect(browser, doc, label, evidence_suffix=""):
                     and event.get("resource_type") == "fetch"
                     and event["stage"].endswith(("workflow import", "active workflow tab"))
                 )
-                if folder_paths_rechecked and path == FOLDER_PATHS:
-                    event["reconciled"] = "fresh folder scan returned expected paths"
-                elif (watched_cancel and method == "GET" and path == empty_preview_path
+                if (watched_cancel and method == "GET" and path == empty_preview_path
                       and event.get("saved_empty_preview")):
                     status = page.evaluate("""async ([route,id]) => {
                         const response = await fetch(route+'?'+new URLSearchParams({id}),
@@ -362,7 +348,11 @@ def inspect(browser, doc, label, evidence_suffix=""):
                 elif watched_cancel and (method,path) in workflow_responses and (
                         (method == "GET" and path in finisher_reads) or (method == "POST" and path == palette_path)):
                     event["reconciled"] = "same-route request completed"
-                elif (watched_cancel or event.get("stage") == f"{label}: editor readiness") and method == "POST" and index in canceled_settings and event.get("network_error") == "net::ERR_ABORTED":
+                elif (index in canceled_settings and event.get("origin") == "local"
+                      and method == "POST" and event.get("resource_type") == "fetch"
+                      and not event.get("navigation") and event.get("network_error") == "net::ERR_ABORTED"
+                      and (watched_cancel or event["stage"].endswith((
+                          "editor readiness", "browser diagnostics")))):
                     result = page.evaluate("""async value => {
                         const response = await fetch('/reslyf/settings', {method:'POST',
                           headers:{'Content-Type':'application/json'}, body: JSON.stringify(value),
@@ -373,14 +363,17 @@ def inspect(browser, doc, label, evidence_suffix=""):
                         setting = canceled_settings[index]
                         verified_sampler_settings.add((setting["setting"],setting["value"]))
                         event["reconciled"] = "reviewed sampler setting replay returned 200"
-            for index,setting in canceled_settings.items():
-                event = errors[index]
-                if (event["stage"].endswith("browser diagnostics")
-                        and event["origin"] == "local" and event["method"] == "POST"
-                        and event["resource_type"] == "fetch" and not event["navigation"]
-                        and event["network_error"] == "net::ERR_ABORTED"
-                        and (setting["setting"],setting["value"]) in verified_sampler_settings):
-                    event["reconciled"] = "matching browser replay resolved with HTTP 200"
+            def reconcile_sampler_duplicates():
+                for index,setting in canceled_settings.items():
+                    event = errors[index]
+                    if (event["stage"].endswith("browser diagnostics")
+                            and event["origin"] == "local" and event["method"] == "POST"
+                            and event["resource_type"] == "fetch" and not event["navigation"]
+                            and event["network_error"] == "net::ERR_ABORTED"
+                            and (setting["setting"],setting["value"]) in verified_sampler_settings):
+                        event["reconciled"] = "matching browser replay resolved with HTTP 200"
+
+            reconcile_sampler_duplicates()
             if verified_empty_preview:
                 for event in errors:
                     if (event.get("saved_empty_preview") and event.get("path") == empty_preview_path
@@ -389,6 +382,25 @@ def inspect(browser, doc, label, evidence_suffix=""):
                         and event.get("resource_type") == "fetch" and not event.get("navigation")
                         and event.get("stage") == f"{label}: browser diagnostics"):
                         event["reconciled"] = "identical saved-empty lookup completed with 204"
+            unresolved = [event for event in errors if "reconciled" not in event]
+            if superseded_folder_scan(unresolved):
+                stage=f"{label}: folder-path lookup recheck"
+                # Evaluate the lone unresolved scan after reconciling sampler settings.
+                folder_paths_rechecked = page.evaluate("""async path => {
+                    const response = await fetch(path, {cache:'no-store', signal:AbortSignal.timeout(5000)});
+                    if (!response.ok) return false;
+                    const folders = await response.json();
+                    return ['diffusion_models','text_encoders','vae','loras']
+                        .every(key => Array.isArray(folders[key]) && folders[key].length > 0);
+                }""", FOLDER_PATHS)
+                assert folder_paths_rechecked, "Recheck did not return the expected model folders"
+                unresolved[0]["reconciled"] = "fresh folder scan returned expected paths"
+                stage=f"{label}: browser diagnostics"
+            # The rechecks can generate errors after the initial diagnostic snapshot.
+            if page.evaluate("window.rejections?.length || 0") and not any(
+                    event["kind"] == "unhandled promise rejection" for event in errors):
+                record("unhandled promise rejection")
+            reconcile_sampler_duplicates()
             if any("reconciled" not in event for event in errors):
                 raise BrowserDiagnosticsError(errors.copy())
             return graph
@@ -516,6 +528,12 @@ def main():
         # Export only source locations, never exception arguments which can contain workflow data.
         import traceback
         error=type(exc).__name__
+        if isinstance(exc, BrowserDiagnosticsError):
+            fields = ("kind", "path", "status", "network_error", "method", "stage")
+            evidence["unresolved_browser_events"] = [
+                {key: event[key] for key in fields if key in event}
+                for event in exc.events if "reconciled" not in event
+            ]
         evidence["frames"] = [{"file":Path(f.filename).name,"line":f.lineno,"function":f.name}
                               for f in traceback.extract_tb(exc.__traceback__)]
         where=evidence["frames"][-1]
